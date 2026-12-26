@@ -117,6 +117,7 @@ All variables are read once at startup. Restart the container after changing any
 | `LOG_LEVEL` | `INFO` | Log level. |
 | `HOST` | `0.0.0.0` | Bind address (`main.py`). |
 | `PORT` | `8080` | Bind port (`main.py`). Also used by the healthcheck. |
+| `DEV_RELOAD` | `false` | Development only. When `true`, uvicorn restarts on source changes. |
 | `TRUSTED_PROXY` | unset | IP, CIDR, comma list, or `*`. When set, uvicorn runs with `proxy_headers=True` and `forwarded_allow_ips=<value>` so client IPs behind a reverse proxy are recorded correctly. Unset means forwarded headers are ignored. |
 
 `IMMICH_API_KEY` scopes:
@@ -402,7 +403,7 @@ Requirements:
 ```bash
 pip install -r requirements.txt
 cp .env.example .env
-python main.py    # uvicorn with reload on HOST:PORT
+DEV_RELOAD=true python main.py    # uvicorn on HOST:PORT, restarting on source changes
 ```
 
 Example dev `.env`:

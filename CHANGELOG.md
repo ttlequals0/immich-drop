@@ -23,6 +23,7 @@ All notable changes to this project will be documented in this file.
 - Base image moved from `python:3.14-alpine` to `python:3.15-alpine` (supersedes Dependabot #118).
 
 ### Fixed
+- The container ran uvicorn with auto-reload, which kept a file watcher and a supervisor process running in production. Reload is now off unless `DEV_RELOAD=true`.
 - Dropzone upload SVG icon only drew the bottom tray because the arrow sub-path was an open stroke inside a fill-only SVG.
 - Connection test status (`Connected` / `Unreachable`) had no color styling due to removed Tailwind utility classes (`text-green-600` / `text-red-600`).
 - Dark-mode white flash on page load prevented via a synchronous `<head>` theme script.
