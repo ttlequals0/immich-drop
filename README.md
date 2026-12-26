@@ -93,7 +93,7 @@ docker compose up -d
 
 Image notes:
 
-- Base `python:3.14-alpine`, with static `ffmpeg`/`ffprobe` from `mwader/static-ffmpeg:7.1`. pip is removed after install and there is no compiler in the image.
+- Base `python:3.15-alpine`, with static `ffmpeg`/`ffprobe` from `mwader/static-ffmpeg:7.1`. pip is removed after install and there is no compiler in the image.
 - `HEALTHCHECK` calls `http://127.0.0.1:$PORT/api/config`, because `/` redirects to `/login` when the public page is off.
 - The image creates `appuser` (uid/gid 1000) and chowns `/data`, but starts as root by default. Add `user: "1000:1000"` to the service to switch. A bind-mounted `/data` must be writable by uid 1000; named volumes inherit ownership from the image.
 
@@ -272,8 +272,8 @@ Some platforms need a logged-in session for certain content (Instagram Reels, pr
 **Setup:**
 
 1. Log in and open the admin menu (`/menu`).
-2. Find the "Platform Cookies" section and select a platform.
-3. Paste your cookie string and click "Save Cookie".
+2. Find the "Platform cookies" section and select a platform.
+3. Paste your cookie header and click "Save cookie".
 
 **Getting a cookie string:**
 
@@ -371,6 +371,7 @@ immich-drop/
 |  |- favicon.png
 |- docs/
 |  |- ios-shortcuts.md     # iOS Shortcut guide
+|  |- ui-contract.md       # Frontend UI contract and copy standards
 |  |- Dead-Drop.shortcut
 |  |- build-shortcut.py
 |- main.py                 # Entrypoint (python main.py)
@@ -390,7 +391,7 @@ immich-drop/
 
 Requirements:
 
-- Python 3.14
+- Python 3.15
 - ffmpeg on PATH (yt-dlp needs it for merges)
 - An Immich server and API key
 
