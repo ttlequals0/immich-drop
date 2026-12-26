@@ -43,12 +43,14 @@ class UrlUploadRequest(BaseModel):
     url: str
     album_name: Optional[str] = None
     invite_token: Optional[str] = None
+    session_id: Optional[str] = None
 
 
 class UrlBatchUploadRequest(BaseModel):
     urls: List[str]
     album_name: Optional[str] = None
     invite_token: Optional[str] = None
+    session_id: Optional[str] = None
 
 
 class Base64UploadRequest(BaseModel):
@@ -204,7 +206,7 @@ def create_api_routes(config, authorize=None):
         Returns a job ID immediately. Poll /api/upload/url/status/{job_id} for results.
         """
         if authorize:
-            denied = await authorize(request, url_request.invite_token)
+            denied = await authorize(request, url_request.invite_token, url=True, session_id=url_request.session_id)
             if denied:
                 return denied
         url = url_request.url.strip()
@@ -348,7 +350,7 @@ def create_api_routes(config, authorize=None):
         """
         urls = [u.strip() for u in batch_request.urls if u.strip()]
         if authorize:
-            denied = await authorize(request, batch_request.invite_token, max(1, len(urls)))
+            denied = await authorize(request, batch_request.invite_token, max(1, len(urls)), url=True, session_id=batch_request.session_id)
             if denied:
                 return denied
         httpx_client = request.app.state.httpx_client

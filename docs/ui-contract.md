@@ -61,7 +61,7 @@ Semantic status palettes (green, red, amber, blue) keep existing light and dark 
 
 - Narrow (`.page-wrap--narrow`): `480px` max width (`/login`, fits the brand title and header actions on one desktop row).
 - Standard (`.page-wrap`): `720px` max width.
-- Wide (`.page-wrap--wide`): `920px` max width (`/`, `/invite/{token}`, `/menu`). Allows the 7-column Manage links table to render on desktop without horizontal scrollbars.
+- Wide (`.page-wrap--wide`): `920px` max width (`/`, `/invite/{token}`, `/menu`). Allows the 8-column Manage links table to render on desktop without horizontal scrollbars.
 
 ### Breakpoints
 

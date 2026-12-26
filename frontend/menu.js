@@ -189,6 +189,8 @@
     if (albumId) payload.albumId = albumId;
     var pw = passwordInput && passwordInput.value ? passwordInput.value.trim() : '';
     if (pw) payload.password = pw;
+    var allowUrl = document.getElementById('allowUrl');
+    if (allowUrl && allowUrl.checked) payload.allowUrlUploads = true;
 
     btnCreate.disabled = true;
     btnCreate.textContent = 'Creating...';
@@ -212,6 +214,7 @@
       await loadInvites();
       days.value = '';
       passwordInput.value = '';
+      if (allowUrl) allowUrl.checked = false;
     } catch (err) {
       toast('Could not create invite link.', 'err');
     } finally {
@@ -296,7 +299,7 @@
   function renderInvites() {
     if (!INVITES.length) {
       var emptyMsg = (searchQ.value || '').trim() ? 'No matching links.' : 'No invite links yet.';
-      invitesTBody.innerHTML = '<tr><td colspan="7" class="table-empty">' + escAttr(emptyMsg) + '</td></tr>';
+      invitesTBody.innerHTML = '<tr><td colspan="8" class="table-empty">' + escAttr(emptyMsg) + '</td></tr>';
       if (chkAll) chkAll.checked = false;
       updateBulkButtons();
       return;
@@ -319,6 +322,7 @@
         + '<td data-label="Uses" style="white-space:nowrap;">' + escAttr(uses) + '</td>'
         + '<td data-label="Expires"><input class="inExpires input input--compact input--date" type="date" data-token="' + escAttr(row.token) + '" value="' + escAttr(expVal) + '" title="' + escAttr(expTitle) + '" aria-label="Expiry date"/></td>'
         + '<td data-label="Album">' + escAttr(row.albumName || 'None') + '</td>'
+        + '<td data-label="URLs"><input class="chkUrl" type="checkbox" data-token="' + escAttr(row.token) + '"' + (row.allowUrlUploads ? ' checked' : '') + ' aria-label="Allow URL uploads"/></td>'
         + '<td class="td-actions">'
         + '<div class="row-actions">'
         + '<button type="button" class="btnDetails btn btn--sm btn--icon has-tooltip" data-token="' + escAttr(row.token) + '" aria-label="Uploads"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span class="btn-label">Uploads</span><span class="tooltip">Uploads</span></button>'
@@ -334,10 +338,12 @@
       var inName = invitesTBody.querySelector('.inName[data-token="' + token + '"]');
       var inExp = invitesTBody.querySelector('.inExpires[data-token="' + token + '"]');
       var btn = invitesTBody.querySelector('.btnSave[data-token="' + token + '"]');
-      if (!inName || !inExp || !btn) return;
+      var chkUrl = invitesTBody.querySelector('.chkUrl[data-token="' + token + '"]');
+      if (!inName || !inExp || !chkUrl || !btn) return;
       var changed =
         (inName.value || '').trim() !== (inName.getAttribute('data-original') || '') ||
-        (inExp.value || '') !== (inExp.getAttribute('data-original') || '');
+        (inExp.value || '') !== (inExp.getAttribute('data-original') || '') ||
+        chkUrl.checked !== chkUrl.defaultChecked;
       btn.disabled = !changed;
       btn.classList.toggle('btn-save--dirty', changed);
     }
@@ -351,6 +357,8 @@
       if (inExp) inExp.setAttribute('data-original', dStr);
       if (inName) inName.addEventListener('input', function () { updateSaveState(token); });
       if (inExp) inExp.addEventListener('change', function () { updateSaveState(token); });
+      var chkUrl = invitesTBody.querySelector('.chkUrl[data-token="' + token + '"]');
+      if (chkUrl) chkUrl.addEventListener('change', function () { updateSaveState(token); });
       updateSaveState(token);
     });
 
@@ -369,7 +377,7 @@
         if (btn.disabled) return;
         var name = invitesTBody.querySelector('.inName[data-token="' + token + '"]').value.trim();
         var expVal = invitesTBody.querySelector('.inExpires[data-token="' + token + '"]').value;
-        var payload = { name: name };
+        var payload = { name: name, allowUrlUploads: invitesTBody.querySelector('.chkUrl[data-token="' + token + '"]').checked };
         if (expVal) {
           var dt = new Date(expVal);
           dt.setHours(23, 59, 59, 999);

@@ -37,9 +37,20 @@ class UrlUploader {
     this.onUploadComplete = options.onUploadComplete || (() => {});
     this.onError = options.onError || console.error;
     this.apiBase = options.apiBase || '';
+    this.inviteToken = options.inviteToken || null;
+    this.sessionId = options.sessionId || null;
     this.batchMode = false;
 
     if (this.container) this.init();
+  }
+
+  // Invite pages scope the upload to the invite and its claiming session.
+  body(fields) {
+    if (this.inviteToken) {
+      fields.invite_token = this.inviteToken;
+      if (this.sessionId) fields.session_id = this.sessionId;
+    }
+    return JSON.stringify(fields);
   }
 
   init() {
@@ -219,7 +230,7 @@ class UrlUploader {
       const resp = await fetch(`${this.apiBase}/api/upload/url`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
+        body: this.body({ url }),
       });
 
       const data = await resp.json().catch(() => ({}));
@@ -310,12 +321,12 @@ class UrlUploader {
       const resp = await fetch(`${this.apiBase}/api/upload/urls`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ urls }),
+        body: this.body({ urls }),
       });
 
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
-        this.setStatus(data.detail || data.error || 'Batch upload failed.', 'error');
+        this.setStatus(data.detail || (window.__header ? window.__header.formatApiError(data.error, 'Batch upload failed.') : data.error || 'Batch upload failed.'), 'error');
         return;
       }
 

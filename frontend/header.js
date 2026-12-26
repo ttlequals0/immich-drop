@@ -24,6 +24,7 @@
     invite_claimed: 'This invite has already been used.',
     invite_exhausted: 'This invite has no uses left.',
     invalid_invite: 'This invite link is not valid.',
+    invite_url_uploads_disabled: 'This invite does not allow URL uploads.',
     chunked_uploads_disabled: 'Chunked uploads are disabled on this server.',
   };
 

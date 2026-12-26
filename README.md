@@ -7,7 +7,7 @@ Admins log in to create invite links, which are public by URL. A public uploader
 
 ## Features
 
-- Invite links: one-time or multi-use, optional expiry, optional password, optional album, QR code
+- Invite links: one-time or multi-use, optional expiry, optional password, optional album, optional URL uploads, QR code
 - Manage links: search, sort, enable/disable, edit name and expiry, bulk enable/disable/delete, per-invite upload log
 - Immich Shared Links: use a link created natively in Immich at `/invite/<key>`
 - Duplicate prevention: local SHA-1 cache plus optional Immich bulk check
@@ -249,7 +249,9 @@ Upload media from a URL through the web UI or the API.
 | `/api/upload/base64` | POST | JSON `{data, filename?, album_name?}`; a `data:` URL prefix is accepted |
 | `/api/supported-platforms` | GET | Advisory platform list |
 
-All upload endpoints accept an optional `invite_token`. It is required when `API_UPLOAD_REQUIRE_AUTH=true`. Each file or URL then consumes one use of the invite, and uploads land in the invite's album (or no album if the invite has none). `album_name` is ignored.
+All upload endpoints accept an optional `invite_token`. It is required when `API_UPLOAD_REQUIRE_AUTH=true`. A token is always validated when sent. Each file or URL consumes one use of the invite, and uploads go to the invite's album (or no album if the invite has none). `album_name` is ignored.
+
+`/api/upload/url` and `/api/upload/urls` reject a local invite token with 403 `invite_url_uploads_disabled` unless the invite has "Allow URL uploads" turned on. The setting is off by default, and you can change it when creating the link or in Manage links. With it on, the invite page shows the URL upload card. Guest downloads use your saved platform cookies, so turn it on only for people you trust. Immich Shared Link keys have no such setting: they work through the API but the invite page never shows the card for them. Pass the browser's `session_id` with a one-time invite so the same visitor can send both files and URLs.
 
 ### Reddit API credentials
 

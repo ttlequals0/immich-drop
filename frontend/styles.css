@@ -288,6 +288,18 @@ input[type="checkbox"]:focus-visible {
   margin-top: 6px;
 }
 
+.check-row {
+  font-size: 0.875rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.check-row .form-hint {
+  display: block;
+}
+
 .input, select.input, textarea.input {
   display: block;
   width: 100%;

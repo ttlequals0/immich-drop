@@ -87,6 +87,8 @@
       <p id="dropzoneHint" class="dropzone-privacy">Session-only view. Uploaded media is never listed here.</p>
     </section>
 
+    <section id="url-upload-section" class="card url-section hidden"></section>
+
     <section id="queueSummary" class="card hidden">
       <div class="stats-bar">
         <div class="stats-bar__counts">
@@ -112,6 +114,7 @@
 
   <script src="/static/header.js"></script>
   <script src="/static/app.js"></script>
+  <script src="/static/url-uploader.js"></script>
   <script>
     (async function () {
       const INACTIVE_COPY = {
@@ -142,6 +145,13 @@
       const usesEl = document.getElementById('liUses');
       const expiresEl = document.getElementById('liExpires');
       const hintEl = document.getElementById('dropzoneHint');
+
+      let urlUploader = null;
+      function showUrlUploader(token) {
+        if (urlUploader) return;
+        document.getElementById('url-upload-section').classList.remove('hidden');
+        urlUploader = new UrlUploader('#url-upload-section', { inviteToken: token, sessionId: sessionId });
+      }
 
       function setDropzoneLocked(locked) {
         dz.classList.toggle('dropzone--disabled', locked);
@@ -191,7 +201,10 @@
           setDropzoneLocked(true);
         }
 
-        if (j.active && j.passwordRequired && !j.authorized) {
+        const locked = j.passwordRequired && !j.authorized;
+        if (j.active && j.allowUrlUploads && !locked) showUrlUploader(token);
+
+        if (j.active && locked) {
           pwGate.classList.remove('hidden');
           setDropzoneLocked(true);
           const pwInput = document.getElementById('pwInput');
@@ -223,6 +236,7 @@
               }
               pwGate.classList.add('hidden');
               setDropzoneLocked(false);
+              if (j.allowUrlUploads) showUrlUploader(token);
               window.__header.showToast('Unlocked.', 'ok');
             } catch {
               pwError.textContent = 'Could not verify password.';

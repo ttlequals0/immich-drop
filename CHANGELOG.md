@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 - Frontend UI contract in `docs/ui-contract.md` covering tokens, WCAG AA contrast floors, responsive layout breakpoints, component behaviors, accessibility rules, and copy standards.
 - Explicit `Multiple URLs` / `Single URL` toggle in the URL uploader card header, plus a `Clear` action for recent URL results.
 - Client-side `Retry` button on failed file-upload items.
+- URL uploads on invite pages (#119). Each invite has an `Allow URL uploads` setting, off by default, set when creating the link or from a new `URLs` column in Manage links. When on, `/invite/{token}` shows the URL upload card and uploads go to the invite's album.
 - Stale cookie indicator (`Stale` amber badge) in the admin Platform cookies table, surfacing the existing `is_stale` API flag.
 
 ### Changed
@@ -20,6 +21,8 @@ All notable changes to this project will be documented in this file.
 - Raised `--text-tertiary` and `--text-secondary` contrast to meet WCAG 2.1 AA (`>= 5.0:1`) in both light and dark themes, added `:focus-visible` rings across interactive controls, and added `role="dialog"`, `Escape` handling, and focus restoration to modals.
 - The Reddit embed "no media" log line now records page size and which media markers were present, to diagnose intermittent empty embed pages.
 - README audited against the code: URL download routing order, invite create/list endpoints, `POST /api/login`, and the test connection probe order were wrong or missing.
+- BREAKING for API callers that send a local `invite_token` to `/api/upload/url` or `/api/upload/urls`: the invite must now have `Allow URL uploads` on, otherwise the call returns 403 `invite_url_uploads_disabled`. Turn it on in Manage links for invites used this way. File endpoints are unaffected.
+- An `invite_token` sent to the upload API is now always validated, consumed and used to pick the album. Before, it was ignored unless `API_UPLOAD_REQUIRE_AUTH=true`.
 - Base image moved from `python:3.14-alpine` to `python:3.15-alpine` (supersedes Dependabot #118).
 
 ### Fixed
