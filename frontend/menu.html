@@ -5,118 +5,183 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Admin - Immich Drop</title>
   <link rel="icon" type="image/png" href="/static/favicon.png" />
+  <script>
+    (function(){try{var m=localStorage.getItem('immich_drop_theme')||'system';var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme:dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=JetBrains+Mono:wght@400;500&display=swap" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <div class="page-wrap page-wrap--wide">
-    <div id="topBanner" class="banner hidden"></div>
-
     <header class="site-header">
       <h1>Admin</h1>
       <div class="header-actions">
-        <a id="linkPublicUploader" href="/" class="btn hidden">Public uploader</a>
-        <a href="/logout" id="btnLogout" class="btn">Logout</a>
-        <button id="btnTheme" class="btn btn--icon" title="Toggle dark mode" aria-label="Toggle theme">
-          <svg id="iconLight" class="hidden" fill="currentColor" viewBox="0 0 20 20" width="16" height="16">
-            <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414z" clip-rule="evenodd"/>
+        <a id="linkPublicUploader" href="/" class="btn hidden">Uploader</a>
+        <a href="/logout" id="btnLogout" class="btn">Sign out</a>
+        <button id="btnTheme" class="btn btn--icon" type="button" title="Theme: System" aria-label="Theme: System">
+          <svg id="iconLight" class="hidden" fill="currentColor" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/>
           </svg>
-          <svg id="iconDark" class="hidden" fill="currentColor" viewBox="0 0 20 20" width="16" height="16">
+          <svg id="iconDark" class="hidden" fill="currentColor" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
             <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
           </svg>
-          <svg id="iconSystem" fill="currentColor" viewBox="0 0 24 24" width="16" height="16">
+          <svg id="iconSystem" fill="currentColor" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
             <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zm0-2V4c4.418 0 8 3.582 8 8s-3.582 8-8 8z"/>
           </svg>
         </button>
-        <button id="btnPing" class="btn hidden">Test connection</button>
-        <span id="pingStatus" class="text-sm text-secondary"></span>
+        <button id="btnPing" class="btn hidden" type="button">Test connection</button>
+        <span id="pingStatus" class="status-text" role="status" aria-live="polite"></span>
       </div>
     </header>
 
-    <!-- Create Upload Link -->
     <section class="card">
-      <div class="card-header"><h2>Create Upload Link</h2></div>
+      <div class="card-header"><h2>Create invite link</h2></div>
       <div class="form-group">
-        <label class="form-label">Target album (optional)</label>
+        <label class="form-label" for="albumSelect">Album (optional)</label>
         <div id="albumControls" class="space-y-sm">
           <div id="albumSelectWrap" class="hidden"><select id="albumSelect" class="input"></select></div>
-          <div id="albumInputWrap" class="hidden">
-            <input id="albumInput" placeholder="Album name (leave blank for none)" class="input" />
-            <button id="btnCreateAlbum" class="btn mt-2">Create album</button>
+          <div id="albumInputWrap" class="hidden album-create-row">
+            <input id="albumInput" placeholder="New album name" class="input" aria-label="New album name" />
+            <button id="btnCreateAlbum" type="button" class="btn">Create album</button>
           </div>
           <div id="albumHint" class="form-hint"></div>
         </div>
       </div>
       <div class="form-row form-row--3">
-        <div><label class="form-label">Usage</label><select id="usage" class="input"><option value="1">One-time</option><option value="-1">Indefinite</option></select></div>
-        <div><label class="form-label">Expires in days</label><input id="days" type="number" min="0" placeholder="No expiry" class="input" /></div>
-        <div><label class="form-label">Password (optional)</label><input id="password" type="password" placeholder="Set a password" class="input" autocomplete="off" /><div class="form-hint">Recipients must enter this before uploading.</div></div>
+        <div>
+          <label class="form-label" for="usage">Usage</label>
+          <select id="usage" class="input">
+            <option value="1">One-time</option>
+            <option value="-1">Unlimited</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" for="days">Expires (days)</label>
+          <input id="days" type="number" min="0" placeholder="Never" class="input" />
+        </div>
+        <div>
+          <label class="form-label" for="password">Password (optional)</label>
+          <input id="password" type="password" placeholder="Optional" class="input" autocomplete="off" />
+          <div class="form-hint">Required before upload.</div>
+        </div>
       </div>
-      <div class="mt-3"><button id="btnCreate" class="btn btn--primary">Create link</button></div>
-      <div id="result" class="hidden mt-3">
-        <div id="linkRow" class="flex gap-2" style="flex-wrap:wrap;"><input id="linkOut" class="input flex-1" readonly /><button id="btnCopy" type="button" class="btn">Copy</button></div>
-        <div class="mt-2"><img id="qrImg" alt="QR" style="width:140px;height:140px;" /></div>
+      <div class="form-actions mt-3">
+        <button id="btnCreate" type="button" class="btn btn--primary">Create link</button>
+      </div>
+      <div id="result" class="invite-result hidden">
+        <div class="invite-result__row">
+          <input id="linkOut" class="input flex-1 text-mono" readonly aria-label="Generated invite link" />
+          <button id="btnCopy" type="button" class="btn">Copy</button>
+        </div>
+        <div class="mt-3">
+          <div class="qr-frame"><img id="qrImg" alt="Invite QR code" /></div>
+        </div>
       </div>
     </section>
 
-    <!-- Manage Links -->
     <section class="card">
       <div class="card-header">
-        <h2>Manage Links</h2><button id="btnRefresh" class="btn btn--secondary btn--sm">Refresh</button>
-        <div class="flex gap-2 flex-wrap items-center" style="flex-basis: 100%; min-width: 0;">
-          <input id="searchQ" placeholder="Search..." class="input" style="flex: 1; min-width: 200px;" />
-          <select id="sortSel" class="input" style="flex-shrink: 0; width: auto;"><option value="-created">Newest</option><option value="created">Oldest</option><option value="-expires">Expiry desc</option><option value="expires">Expiry asc</option><option value="name">Name A-Z</option><option value="-name">Name Z-A</option></select>
+        <h2>Manage links</h2>
+        <button id="btnRefresh" type="button" class="btn btn--sm">Refresh</button>
+        <div class="table-toolbar">
+          <input id="searchQ" type="search" placeholder="Search links..." class="input" aria-label="Search links or albums" />
+          <select id="sortSel" class="input" aria-label="Sort links">
+            <option value="-created">Newest</option>
+            <option value="created">Oldest</option>
+            <option value="-expires">Expires latest</option>
+            <option value="expires">Expires soonest</option>
+            <option value="name">Name A-Z</option>
+            <option value="-name">Name Z-A</option>
+          </select>
         </div>
       </div>
-      <div style="overflow-x:auto;">
+      <div class="table-scroll">
         <table class="data-table data-table--responsive">
-          <thead><tr><th style="width:32px;"><input id="chkAll" type="checkbox"/></th><th>Name</th><th>Status</th><th>Uses</th><th>Expires</th><th>Album</th><th>Actions</th></tr></thead>
+          <thead>
+            <tr>
+              <th style="width:32px;"><input id="chkAll" type="checkbox" aria-label="Select all links" /></th>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Uses</th>
+              <th>Expires</th>
+              <th>Album</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
           <tbody id="invitesTBody"></tbody>
         </table>
       </div>
-      <div class="flex justify-end gap-2 flex-wrap mt-3" style="padding-top:12px;border-top:1px solid var(--border);">
-        <button id="btnDisableSel" class="btn btn--sm">Disable selected</button>
-        <button id="btnEnableSel" class="btn btn--sm">Enable selected</button>
-        <button id="btnDeleteSel" class="btn btn--sm btn--danger">Delete selected</button>
+      <div class="form-actions form-actions--end table-bulk-bar">
+        <button id="btnDisableSel" type="button" class="btn btn--sm" disabled>Disable selected</button>
+        <button id="btnEnableSel" type="button" class="btn btn--sm" disabled>Enable selected</button>
+        <button id="btnDeleteSel" type="button" class="btn btn--sm btn--danger" disabled>Delete selected</button>
       </div>
     </section>
 
-    <!-- Platform Cookies -->
     <section class="card">
-      <div class="card-header"><h2>Platform Cookies</h2><button id="btnRefreshCookies" class="btn btn--sm">Refresh</button></div>
-      <p class="text-sm text-secondary mb-3">Add cookies for authenticated social media downloads. Paste the raw cookie header from your browser DevTools (Network tab).</p>
-      <div class="form-row" style="grid-template-columns:160px 1fr auto;align-items:end;">
-        <div><label class="form-label">Platform</label><select id="cookiePlatform" class="input"><option value="">Select...</option></select></div>
-        <div><label class="form-label">Cookie String</label><textarea id="cookieString" rows="2" placeholder="sessionid=abc123; csrftoken=xyz789; ..." class="input" style="font-family:var(--font-mono);font-size:0.8125rem;"></textarea></div>
-        <div><button id="btnSaveCookie" class="btn btn--primary">Save</button></div>
+      <div class="card-header">
+        <h2>Platform cookies</h2>
+        <button id="btnRefreshCookies" type="button" class="btn btn--sm">Refresh</button>
       </div>
-      <div id="cookieResult" class="banner hidden mt-3"></div>
-      <div style="overflow-x:auto;" class="mt-3">
+      <p class="text-sm text-secondary mb-3">Paste the raw Cookie header from browser DevTools for authenticated downloads.</p>
+      <div class="form-row form-row--cookies">
+        <div>
+          <label class="form-label" for="cookiePlatform">Platform</label>
+          <select id="cookiePlatform" class="input"><option value="">Select...</option></select>
+        </div>
+        <div>
+          <label class="form-label" for="cookieString">Cookie header</label>
+          <textarea id="cookieString" rows="2" placeholder="sessionid=abc123; csrftoken=xyz789" class="input"></textarea>
+        </div>
+      </div>
+      <div class="form-actions mt-3">
+        <button id="btnSaveCookie" type="button" class="btn btn--primary">Save cookie</button>
+      </div>
+      <div class="table-scroll mt-3">
         <table class="data-table data-table--responsive">
-          <thead><tr><th>Platform</th><th>Cookie Preview</th><th>Updated</th><th>Actions</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Platform</th>
+              <th>Preview</th>
+              <th>Updated</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
           <tbody id="cookiesTBody"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- Reddit API credentials -->
     <section class="card">
       <div class="card-header"><h2>Reddit API credentials</h2></div>
-      <p class="text-sm text-secondary mb-3">Reddit blocks the public JSON endpoints for non-browser clients. Enter your own Reddit app credentials and gallery-dl will use the OAuth API instead. Values saved here take effect on the next download and override the GALLERY_DL_REDDIT_* environment variables. See the README section Reddit API credentials for setup.</p>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;align-items:end;">
-        <div><label class="form-label">Client ID</label><input id="redditClientId" type="text" class="input" placeholder="client id from reddit.com/prefs/apps" autocomplete="off"></div>
-        <div><label class="form-label">Refresh Token</label><input id="redditRefreshToken" type="password" class="input" placeholder="leave blank to keep the saved token" autocomplete="new-password"></div>
-        <div><label class="form-label">User Agent</label><input id="redditUserAgent" type="text" class="input" placeholder="Python:immich-drop:v1.0 (by /u/yourname)" autocomplete="off"></div>
+      <p class="text-sm text-secondary mb-3">Optional OAuth fallback for gallery-dl if Reddit embed extraction fails. Overrides GALLERY_DL_REDDIT_* env vars.</p>
+      <div class="form-row form-row--3">
+        <div>
+          <label class="form-label" for="redditClientId">Client ID</label>
+          <input id="redditClientId" type="text" class="input" placeholder="From reddit.com/prefs/apps" autocomplete="off" />
+        </div>
+        <div>
+          <label class="form-label" for="redditRefreshToken">Refresh token</label>
+          <input id="redditRefreshToken" type="password" class="input" placeholder="Leave blank to keep saved token" autocomplete="new-password" />
+        </div>
+        <div>
+          <label class="form-label" for="redditUserAgent">User agent</label>
+          <input id="redditUserAgent" type="text" class="input" placeholder="Python:immich-drop:v1.0 (by /u/name)" autocomplete="off" />
+        </div>
       </div>
-      <div class="flex items-center gap-2 mt-3">
-        <button id="btnSaveReddit" class="btn btn--primary">Save</button>
-        <button id="btnClearReddit" class="btn">Clear</button>
+      <div class="form-actions mt-3">
+        <button id="btnSaveReddit" type="button" class="btn btn--primary">Save</button>
+        <button id="btnClearReddit" type="button" class="btn">Clear</button>
       </div>
-      <div id="redditStatus" class="text-sm text-secondary mt-2"></div>
-      <div id="redditResult" class="banner hidden mt-3"></div>
+      <div id="redditStatus" class="text-sm text-secondary mt-2" role="status" aria-live="polite"></div>
     </section>
 
-    <div class="text-xs text-tertiary" style="margin-bottom:12px;">If album listing or creation is forbidden by your token, specify a fixed album in the .env file as IMMICH_ALBUM_NAME.</div>
-    <footer class="site-footer"><a id="version-link" href="https://github.com/ttlequals0/immich-drop" target="_blank" rel="noopener">immich-drop</a></footer>
+    <div class="text-xs text-tertiary mb-3">Set IMMICH_ALBUM_NAME in your environment to pin a fixed album.</div>
+    <footer class="site-footer">
+      <a id="version-link" href="https://github.com/ttlequals0/immich-drop" target="_blank" rel="noopener">immich-drop</a>
+    </footer>
   </div>
 
   <script src="/static/header.js"></script>
