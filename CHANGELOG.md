@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 - Mobile polish (`<= 700px`): `16px` form inputs to prevent iOS Safari focus zoom, `44px` button touch targets, labeled action buttons on stacked admin cards, full-width date inputs and form actions (including Reddit buttons), wrapped cookie previews, stacked QR modals, responsive Uploads modal table, and removal of Android `capture="environment"` so Android users can choose from their gallery.
 - Tightened all UI text to concise, sentence-case, impersonal copy with plain error messages and accurate pluralization.
 - Raised `--text-tertiary` and `--text-secondary` contrast to meet WCAG 2.1 AA (`>= 5.0:1`) in both light and dark themes, added `:focus-visible` rings across interactive controls, and added `role="dialog"`, `Escape` handling, and focus restoration to modals.
+- The Reddit embed "no media" log line now records page size and which media markers were present, to diagnose intermittent empty embed pages.
 - README audited against the code: URL download routing order, invite create/list endpoints, `POST /api/login`, and the test connection probe order were wrong or missing.
 - Base image moved from `python:3.14-alpine` to `python:3.15-alpine` (supersedes Dependabot #118).
 

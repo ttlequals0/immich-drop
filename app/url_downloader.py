@@ -877,7 +877,11 @@ async def extract_via_reddit_embed(url: str, output_dir: str) -> Optional[List[D
 
         items = parse_reddit_embed(resp.text)
         if not items:
-            logger.info("Reddit embed page has no media for %s", url)
+            logger.info(
+                "Reddit embed page has no media for %s (bytes=%d player=%s gallery=%s nsfw_blocked=%s previews=%d)",
+                url, len(resp.text), "<shreddit-player" in resp.text, "<gallery-carousel" in resp.text,
+                "is-nsfw-blocked" in resp.text, resp.text.count("preview.redd.it/"),
+            )
             return None
 
         os.makedirs(output_dir, exist_ok=True)
