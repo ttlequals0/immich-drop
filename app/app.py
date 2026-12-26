@@ -17,6 +17,7 @@ import json
 import hashlib
 import os
 import re
+import secrets
 import shutil
 import time
 from contextlib import asynccontextmanager, suppress
@@ -463,6 +464,9 @@ def check_invite_for_upload(request: Request, invite_token: str, session_id: str
     Returns (error, album_id, album_name) where error is
     (ws_message, error_key, http_status) or None when the invite is usable.
     """
+    # Reserved for API claims (authorize_extension_api); a client must not match it
+    if str(session_id or "").startswith("extension-api"):
+        return ("Invalid session", "invalid_invite", 403), None, None
     try:
         conn = db.connect()
         cur = conn.cursor()
@@ -951,7 +955,8 @@ async def authorize_extension_api(
         if not SETTINGS.api_upload_require_auth or request.session.get("accessToken"):
             return None
         return JSONResponse({"error": "unauthorized"}, status_code=401)
-    if session_id == "extension-api":
+    # "extension-api" marks claims made without a browser session; never accept it from a client
+    if session_id and session_id.startswith("extension-api"):
         session_id = None
     try:
         conn = db.connect()
@@ -999,7 +1004,7 @@ async def authorize_extension_api(
                 # The claiming browser session may keep using its one-time invite
                 "UPDATE invites SET claimed = 1, claimed_at = COALESCE(claimed_at, CURRENT_TIMESTAMP), claimed_by_session = ?, used_count = 1 "
                 "WHERE token = ? AND ((COALESCE(claimed,0) = 0 AND COALESCE(used_count,0) = 0) OR (? IS NOT NULL AND claimed_by_session = ?))",
-                (session_id or "extension-api", invite_token, session_id, session_id),
+                (session_id or f"extension-api:{secrets.token_hex(16)}", invite_token, session_id, session_id),
             )
             error_key = "invite_claimed"
         else:

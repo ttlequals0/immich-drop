@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.
 - Tightened all UI text to concise, sentence-case, impersonal copy with plain error messages and accurate pluralization.
 - Raised `--text-tertiary` and `--text-secondary` contrast to meet WCAG 2.1 AA (`>= 5.0:1`) in both light and dark themes, added `:focus-visible` rings across interactive controls, and added `role="dialog"`, `Escape` handling, and focus restoration to modals.
 - The Reddit embed "no media" log line now records page size and which media markers were present, to diagnose intermittent empty embed pages.
+- README screenshots replaced with dark-mode desktop and mobile captures of the 1.11.0 UI.
 - README audited against the code: URL download routing order, invite create/list endpoints, `POST /api/login`, and the test connection probe order were wrong or missing.
 - BREAKING for API callers that send a local `invite_token` to `/api/upload/url` or `/api/upload/urls`: the invite must now have `Allow URL uploads` on, otherwise the call returns 403 `invite_url_uploads_disabled`. Turn it on in Manage links for invites used this way. File endpoints are unaffected.
 - An `invite_token` sent to the upload API is now always validated, consumed and used to pick the album. Before, it was ignored unless `API_UPLOAD_REQUIRE_AUTH=true`.
@@ -41,6 +42,7 @@ All notable changes to this project will be documented in this file.
 - Instagram `/share/` links were not recognized as Instagram, so they ran without the saved Instagram cookies and went through both yt-dlp and gallery-dl. They now route like `/p/` and `/reel/` links.
 
 ### Security
+- One-time invites claimed through the upload API stored a fixed `extension-api` marker as the claiming session. A browser that sent that value as its `session_id` could keep using the invite. API claims now store a random marker and the reserved prefix is rejected from clients.
 - pillow 12.3.0 -> 13.0.0 closes 43 open Dependabot alerts including 5 criticals (GHSA-5x8w-8jj5-q52h, GHSA-v9pv-5gc8-w2m6, GHSA-332p-7hrc-92wf, GHSA-w889-685w-c8fh, GHSA-8g5g-8vmr-9782; supersedes Dependabot #109). Alert #70 (GHSA-rr9w-vmjp-9cg9, medium, `ImageMath`) has no upstream fix yet and `ImageMath` is unused.
 - certifi 2026.7.22 -> 2026.11.20 closes critical alert GHSA-6q48-6c7w-9gw2 (supersedes Dependabot #112).
 

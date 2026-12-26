@@ -3,7 +3,10 @@
 A small web app for collecting photos and videos into your **Immich** server.
 Admins log in to create invite links, which are public by URL. A public uploader page at `/` is optional and off by default.
 
-![Immich Drop Uploader Dark Mode UI](./screenshot.png)
+<p>
+  <img src="./screenshot.png" alt="Immich Drop uploader on desktop, dark mode" width="72%" />
+  <img src="./screenshot-mobile.png" alt="Immich Drop uploader on mobile, dark mode" width="22%" />
+</p>
 
 ## Features
 
@@ -390,6 +393,7 @@ immich-drop/
 |- LICENSE
 |- README.md
 |- screenshot.png
+|- screenshot-mobile.png
 ```
 
 ---
