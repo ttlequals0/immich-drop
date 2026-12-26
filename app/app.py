@@ -17,6 +17,7 @@ import json
 import hashlib
 import os
 import re
+import secrets
 import shutil
 import time
 from contextlib import asynccontextmanager, suppress
@@ -463,6 +464,9 @@ def check_invite_for_upload(request: Request, invite_token: str, session_id: str
     Returns (error, album_id, album_name) where error is
     (ws_message, error_key, http_status) or None when the invite is usable.
     """
+    # Reserved for API claims (authorize_extension_api); a client must not match it
+    if str(session_id or "").startswith("extension-api"):
+        return ("Invalid session", "invalid_invite", 403), None, None
     try:
         conn = db.connect()
         cur = conn.cursor()
@@ -931,24 +935,34 @@ async def precheck_upload_token(request: Request, invite_token: Optional[str]) -
     return None
 
 
-async def authorize_extension_api(request: Request, invite_token: Optional[str], uses: int = 1) -> Optional[JSONResponse]:
-    """Gate for /api/upload/{url,urls,batch,file,base64}; open unless API_UPLOAD_REQUIRE_AUTH.
+async def authorize_extension_api(
+    request: Request,
+    invite_token: Optional[str],
+    uses: int = 1,
+    url: bool = False,
+    session_id: Optional[str] = None,
+) -> Optional[JSONResponse]:
+    """Gate for /api/upload/{url,urls,batch,file,base64}.
 
-    An invite token is consumed here (`uses` = items in the call) and pins
-    the target album via request.state.invite_album_id/_name, since these
-    routes have no later claim step and upload with the server API key.
+    Without a token the routes are open unless API_UPLOAD_REQUIRE_AUTH, which
+    then needs an admin session. A token is always validated and consumed here
+    (`uses` = items in the call) and pins the target album via
+    request.state.invite_album_id/_name, since these routes have no later
+    claim step and upload with the server API key. `url` marks the URL-download
+    routes, which a local invite must opt into.
     """
-    if not SETTINGS.api_upload_require_auth:
-        return None
-    if request.session.get("accessToken"):
-        return None
     if not invite_token:
+        if not SETTINGS.api_upload_require_auth or request.session.get("accessToken"):
+            return None
         return JSONResponse({"error": "unauthorized"}, status_code=401)
+    # "extension-api" marks claims made without a browser session; never accept it from a client
+    if session_id and session_id.startswith("extension-api"):
+        session_id = None
     try:
         conn = db.connect()
         cur = conn.cursor()
         cur.execute(
-            "SELECT album_id, album_name, max_uses, COALESCE(used_count,0), expires_at, password_hash, COALESCE(disabled,0) FROM invites WHERE token = ?",
+            "SELECT album_id, album_name, max_uses, COALESCE(used_count,0), expires_at, password_hash, COALESCE(disabled,0), COALESCE(allow_url_uploads,0) FROM invites WHERE token = ?",
             (invite_token,),
         )
         row = cur.fetchone()
@@ -965,10 +979,13 @@ async def authorize_extension_api(request: Request, invite_token: Optional[str],
         request.state.invite_album_id = album_id
         request.state.invite_album_name = album_name
         return None
-    album_id, album_name, max_uses, used_count, expires_at, password_hash, disabled = row
+    album_id, album_name, max_uses, used_count, expires_at, password_hash, disabled, allow_url = row
     if int(disabled or 0) == 1:
         conn.close()
         return JSONResponse({"error": "invite_disabled"}, status_code=403)
+    if url and not int(allow_url or 0):
+        conn.close()
+        return JSONResponse({"error": "invite_url_uploads_disabled"}, status_code=403)
     if password_hash and not (request.session.get("inviteAuth") or {}).get(invite_token):
         conn.close()
         return JSONResponse({"error": "invite_password_required"}, status_code=403)
@@ -984,9 +1001,10 @@ async def authorize_extension_api(request: Request, invite_token: Optional[str],
     try:
         if max_uses_int == 1:
             cur.execute(
-                "UPDATE invites SET claimed = 1, claimed_at = CURRENT_TIMESTAMP, claimed_by_session = 'extension-api', used_count = 1 "
-                "WHERE token = ? AND COALESCE(claimed,0) = 0 AND COALESCE(used_count,0) = 0",
-                (invite_token,),
+                # The claiming browser session may keep using its one-time invite
+                "UPDATE invites SET claimed = 1, claimed_at = COALESCE(claimed_at, CURRENT_TIMESTAMP), claimed_by_session = ?, used_count = 1 "
+                "WHERE token = ? AND ((COALESCE(claimed,0) = 0 AND COALESCE(used_count,0) = 0) OR (? IS NOT NULL AND claimed_by_session = ?))",
+                (session_id or f"extension-api:{secrets.token_hex(16)}", invite_token, session_id, session_id),
             )
             error_key = "invite_claimed"
         else:
@@ -1357,6 +1375,7 @@ async def api_invites_create(request: Request) -> JSONResponse:
     max_uses = (body or {}).get("maxUses", 1)
     invite_password = (body or {}).get("password")
     expires_days = (body or {}).get("expiresDays")
+    allow_url_uploads = 1 if (body or {}).get("allowUrlUploads") is True else 0
     # Normalize max_uses
     try:
         max_uses = int(max_uses)
@@ -1396,13 +1415,13 @@ async def api_invites_create(request: Request) -> JSONResponse:
         cur = conn.cursor()
         if pw_hash:
             cur.execute(
-                "INSERT INTO invites (token, album_id, album_name, max_uses, expires_at, password_hash, owner_user_id, owner_email, owner_name, name) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (token, resolved_album_id, album_name, max_uses, expires_at, pw_hash, owner_user_id, owner_email, owner_name, default_link_name)
+                "INSERT INTO invites (token, album_id, album_name, max_uses, expires_at, password_hash, owner_user_id, owner_email, owner_name, name, allow_url_uploads) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (token, resolved_album_id, album_name, max_uses, expires_at, pw_hash, owner_user_id, owner_email, owner_name, default_link_name, allow_url_uploads)
             )
         else:
             cur.execute(
-                "INSERT INTO invites (token, album_id, album_name, max_uses, expires_at, owner_user_id, owner_email, owner_name, name) VALUES (?,?,?,?,?,?,?,?,?)",
-                (token, resolved_album_id, album_name, max_uses, expires_at, owner_user_id, owner_email, owner_name, default_link_name)
+                "INSERT INTO invites (token, album_id, album_name, max_uses, expires_at, owner_user_id, owner_email, owner_name, name, allow_url_uploads) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (token, resolved_album_id, album_name, max_uses, expires_at, owner_user_id, owner_email, owner_name, default_link_name, allow_url_uploads)
             )
         conn.commit()
         conn.close()
@@ -1424,7 +1443,8 @@ async def api_invites_create(request: Request) -> JSONResponse:
         "albumName": album_name,
         "maxUses": max_uses,
         "expiresAt": expires_at,
-        "name": default_link_name
+        "name": default_link_name,
+        "allowUrlUploads": bool(allow_url_uploads),
     })
 
 @app.get("/api/invites")
@@ -1456,7 +1476,7 @@ async def api_invites_list(request: Request) -> JSONResponse:
             like = f"%{q}%"
             cur.execute(
                 """
-                SELECT token, name, album_id, album_name, max_uses, used_count, expires_at, COALESCE(claimed,0), COALESCE(disabled,0), created_at
+                SELECT token, name, album_id, album_name, max_uses, used_count, expires_at, COALESCE(claimed,0), COALESCE(disabled,0), created_at, COALESCE(allow_url_uploads,0)
                 FROM invites
                 WHERE owner_user_id = ? AND (
                     COALESCE(name,'') LIKE ? OR COALESCE(album_name,'') LIKE ? OR token LIKE ?
@@ -1466,7 +1486,7 @@ async def api_invites_list(request: Request) -> JSONResponse:
             )
         else:
             cur.execute(
-                f"SELECT token, name, album_id, album_name, max_uses, used_count, expires_at, COALESCE(claimed,0), COALESCE(disabled,0), created_at FROM invites WHERE owner_user_id = ? ORDER BY {sort_sql}",
+                f"SELECT token, name, album_id, album_name, max_uses, used_count, expires_at, COALESCE(claimed,0), COALESCE(disabled,0), created_at, COALESCE(allow_url_uploads,0) FROM invites WHERE owner_user_id = ? ORDER BY {sort_sql}",
                 (owner_user_id,)
             )
         rows = cur.fetchall()
@@ -1476,7 +1496,7 @@ async def api_invites_list(request: Request) -> JSONResponse:
         return JSONResponse({"error": "db_error"}, status_code=500)
     items = []
     now = datetime.utcnow()
-    for (token, name, album_id, album_name, max_uses, used_count, expires_at, claimed, disabled, created_at) in rows:
+    for (token, name, album_id, album_name, max_uses, used_count, expires_at, claimed, disabled, created_at, allow_url) in rows:
         try:
             max_uses_int = int(max_uses) if max_uses is not None else -1
         except Exception:
@@ -1519,12 +1539,13 @@ async def api_invites_list(request: Request) -> JSONResponse:
             "active": active,
             "inactiveReason": inactive_reason,
             "createdAt": created_at,
+            "allowUrlUploads": bool(allow_url),
         })
     return JSONResponse({"items": items})
 
 @app.patch("/api/invite/{token}")
 async def api_invite_update(token: str, request: Request) -> JSONResponse:
-    """Update invite fields: name, disabled, maxUses, expiresAt/expiresDays, password, resetUsage."""
+    """Update invite fields: name, disabled, maxUses, expiresAt/expiresDays, password, allowUrlUploads, resetUsage."""
     if not request.session.get("accessToken"):
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     try:
@@ -1580,6 +1601,9 @@ async def api_invite_update(token: str, request: Request) -> JSONResponse:
             params.append(hash_password(pw))
         else:
             fields.append("password_hash = NULL")
+    if "allowUrlUploads" in (body or {}):
+        fields.append("allow_url_uploads = ?")
+        params.append(1 if (body or {}).get("allowUrlUploads") is True else 0)
     # Reset usage
     reset_usage = bool((body or {}).get("resetUsage"))
     try:
@@ -1718,7 +1742,7 @@ async def api_invite_info(token: str, request: Request) -> JSONResponse:
     try:
         conn = db.connect()
         cur = conn.cursor()
-        cur.execute("SELECT token, album_id, album_name, max_uses, used_count, expires_at, COALESCE(claimed,0), claimed_at, password_hash, COALESCE(disabled,0), name FROM invites WHERE token = ?", (token,))
+        cur.execute("SELECT token, album_id, album_name, max_uses, used_count, expires_at, COALESCE(claimed,0), claimed_at, password_hash, COALESCE(disabled,0), name, COALESCE(allow_url_uploads,0) FROM invites WHERE token = ?", (token,))
         row = cur.fetchone()
         conn.close()
     except Exception as e:
@@ -1726,7 +1750,7 @@ async def api_invite_info(token: str, request: Request) -> JSONResponse:
         return JSONResponse({"error": "db_error"}, status_code=500)
     if not row:
         return await immich_share_info(token, request)
-    _, album_id, album_name, max_uses, used_count, expires_at, claimed, claimed_at, password_hash, disabled, link_name = row
+    _, album_id, album_name, max_uses, used_count, expires_at, claimed, claimed_at, password_hash, disabled, link_name, allow_url = row
     
     # If we have an album_id but no album_name, try to fetch it from Immich
     if album_id and not album_name:
@@ -1805,6 +1829,7 @@ async def api_invite_info(token: str, request: Request) -> JSONResponse:
         "inactiveReason": (None if active else (reason or "inactive")),
         "passwordRequired": password_required,
         "authorized": authorized,
+        "allowUrlUploads": bool(allow_url) and SETTINGS.social_media_uploads,
     })
 
 @app.post("/api/invite/{token}/auth")

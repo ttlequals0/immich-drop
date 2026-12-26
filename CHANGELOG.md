@@ -2,6 +2,53 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.11.0] - 2026-12-26
+
+### Added
+- Frontend UI contract in `docs/ui-contract.md` covering tokens, WCAG AA contrast floors, responsive layout breakpoints, component behaviors, accessibility rules, and copy standards.
+- Explicit `Multiple URLs` / `Single URL` toggle in the URL uploader card header, plus a `Clear` action for recent URL results.
+- Client-side `Retry` button on failed file-upload items.
+- URL uploads on invite pages (#119). Each invite has an `Allow URL uploads` setting, off by default, set when creating the link or from a new `URLs` column in Manage links. When on, `/invite/{token}` shows the URL upload card and uploads go to the invite's album.
+- Stale cookie indicator (`Stale` amber badge) in the admin Platform cookies table, surfacing the existing `is_stale` API flag.
+
+### Changed
+- Shared `header.js` now loads across all four pages as the single owner of theme cycling, one cached `/api/config` fetch, version footer, nav visibility, connection test, floating toasts, clipboard copy fallback, and API error copy. Removes duplicate handlers and triple `/api/config` fetches on `/invite/{token}`.
+- Replaced the in-flow `#topBanner` with a fixed floating toast (`#toastRegion`) with a single dismiss timer to stop page layout jumps during uploads.
+- Patched `.upload-item` cards in place by `data-id` instead of wiping `#items` on every progress tick, so progress bar CSS transitions animate smoothly. Unified file and URL upload cards on semantic `.badge` statuses and hid the empty queue summary card until files are added.
+- Desktop polish: single-row URL input + upload button, collapsible `Supported sites (N)` disclosure with capitalized names, `920px` wide container for the admin table, `480px` vertically centered login layout with one uploader link, inline `New album name` + `Create album` row (auto-selecting new albums), aligned Platform cookies labels, white quiet-zone frames around QR codes, and `color-scheme: dark` for native checkboxes and date pickers.
+- Mobile polish (`<= 700px`): `16px` form inputs to prevent iOS Safari focus zoom, `44px` button touch targets, labeled action buttons on stacked admin cards, full-width date inputs and form actions (including Reddit buttons), wrapped cookie previews, stacked QR modals, responsive Uploads modal table, and removal of Android `capture="environment"` so Android users can choose from their gallery.
+- Tightened all UI text to concise, sentence-case, impersonal copy with plain error messages and accurate pluralization.
+- Raised `--text-tertiary` and `--text-secondary` contrast to meet WCAG 2.1 AA (`>= 5.0:1`) in both light and dark themes, added `:focus-visible` rings across interactive controls, and added `role="dialog"`, `Escape` handling, and focus restoration to modals.
+- The Reddit embed "no media" log line now records page size and which media markers were present, to diagnose intermittent empty embed pages.
+- README screenshots replaced with dark-mode desktop and mobile captures of the 1.11.0 UI.
+- README audited against the code: URL download routing order, invite create/list endpoints, `POST /api/login`, and the test connection probe order were wrong or missing.
+- BREAKING for API callers that send a local `invite_token` to `/api/upload/url` or `/api/upload/urls`: the invite must now have `Allow URL uploads` on, otherwise the call returns 403 `invite_url_uploads_disabled`. Turn it on in Manage links for invites used this way. File endpoints are unaffected.
+- An `invite_token` sent to the upload API is now always validated, consumed and used to pick the album. Before, it was ignored unless `API_UPLOAD_REQUIRE_AUTH=true`.
+- Base image moved from `python:3.14-alpine` to `python:3.15-alpine` (supersedes Dependabot #118).
+
+### Fixed
+- The container ran uvicorn with auto-reload, which kept a file watcher and a supervisor process running in production. Reload is now off unless `DEV_RELOAD=true`.
+- Dropzone upload SVG icon only drew the bottom tray because the arrow sub-path was an open stroke inside a fill-only SVG.
+- Connection test status (`Connected` / `Unreachable`) had no color styling due to removed Tailwind utility classes (`text-green-600` / `text-red-600`).
+- Dark-mode white flash on page load prevented via a synchronous `<head>` theme script.
+- Desktop dropzone click no longer double-opens the file picker when clicking `Choose files`.
+- Locked or inactive invite dropzones now block drag-and-drop as well as clicks.
+- Creating an album or hitting a Manage links error no longer opens the created-link `#result` box with an empty URL and broken QR image.
+- Copy link actions fall back to `execCommand('copy')` when `navigator.clipboard` is unavailable on non-HTTPS LAN hosts.
+- Failed URL batch rows now show their `error` message.
+- Manage links info button icon rendered as a solid circle (invalid fill winding) and Save button used a bookmark icon; replaced with an outlined info icon and a check icon that highlights on unsaved edits.
+- Bulk action buttons in Manage links stay disabled until at least one row is checked and show the selected count.
+- Reddit gallery posts with untitled images failed with `Your IP address is unable to access the Reddit API`. The embed parser only accepted `<slug>-v0-<id>.<ext>` preview paths and skipped bare `<id>.<ext>` ones, so the download fell through to gallery-dl and yt-dlp, which Reddit blocks.
+- Instagram `/share/` links were not recognized as Instagram, so they ran without the saved Instagram cookies and went through both yt-dlp and gallery-dl. They now route like `/p/` and `/reel/` links.
+
+### Security
+- One-time invites claimed through the upload API stored a fixed `extension-api` marker as the claiming session. A browser that sent that value as its `session_id` could keep using the invite. API claims now store a random marker and the reserved prefix is rejected from clients.
+- pillow 12.3.0 -> 13.0.0 closes 43 open Dependabot alerts including 5 criticals (GHSA-5x8w-8jj5-q52h, GHSA-v9pv-5gc8-w2m6, GHSA-332p-7hrc-92wf, GHSA-w889-685w-c8fh, GHSA-8g5g-8vmr-9782; supersedes Dependabot #109). Alert #70 (GHSA-rr9w-vmjp-9cg9, medium, `ImageMath`) has no upstream fix yet and `ImageMath` is unused.
+- certifi 2026.7.22 -> 2026.11.20 closes critical alert GHSA-6q48-6c7w-9gw2 (supersedes Dependabot #112).
+
+### Dependencies
+- Dependency roll-up (supersedes Dependabot #109, #111, #112, #118, #126): anyio 4.15.1 -> 4.16.0, certifi 2026.7.22 -> 2026.11.20, charset-normalizer 3.5.2 -> 3.5.3, click 8.5.0 -> 8.5.1, fastapi 0.143.0 -> 0.168.5, httpx 0.28.1 -> 0.29.0, idna 3.20 -> 3.22, pillow 12.3.0 -> 13.0.0, pydantic 2.14.1 -> 2.14.4, pydantic_core 2.50.1 -> 2.50.5, python-multipart 0.0.32 -> 0.0.36, PyYAML 6.0.3 -> 6.0.5, qrcode 8.2 -> 8.3.1, starlette 1.7.0 -> 1.11.2, typing-inspection 0.4.4 -> 0.4.5, urllib3 2.8.0 -> 2.8.1, uvicorn 0.54.0 -> 0.58.0, websockets 17.2 -> 17.4, yt-dlp 2026.8.19 -> 2026.12.12, gallery-dl 1.32.16 -> 1.32.23.
+
 ## [1.10.2] - 2026-10-15
 
 ### Fixed

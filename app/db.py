@@ -67,6 +67,7 @@ def init_db() -> None:
             "ALTER TABLE invites ADD COLUMN owner_name TEXT",
             "ALTER TABLE invites ADD COLUMN name TEXT",
             "ALTER TABLE invites ADD COLUMN disabled INTEGER DEFAULT 0",
+            "ALTER TABLE invites ADD COLUMN allow_url_uploads INTEGER DEFAULT 0",
         ):
             try:
                 cur.execute(ddl)
