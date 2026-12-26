@@ -1,23 +1,23 @@
 # Immich Drop Uploader
 
 A small web app for collecting photos and videos into your **Immich** server.
-Admins log in to create public invite links. Invite links are public by URL. A public uploader page at `/` is optional and off by default.
+Admins log in to create invite links, which are public by URL. A public uploader page at `/` is optional and off by default.
 
 ![Immich Drop Uploader Dark Mode UI](./screenshot.png)
 
 ## Features
 
-- **Invite links:** one-time or multi-use, optional expiry, optional password, optional album, QR code
-- **Manage links:** search, sort, enable/disable, edit name and expiry, bulk enable/disable/delete, per-invite upload log
-- **Immich Shared Links:** use a link created natively in Immich at `/invite/<key>`
-- **Duplicate prevention:** local SHA-1 cache plus optional Immich bulk check
-- **Progress queue:** WebSocket updates, retry for failed items
-- **Chunked uploads (optional):** for proxies with request size limits
-- **URL downloads:** fetch media from social platforms and upload it to Immich (web UI or API)
-- **Platform cookies:** per-platform login cookies for content that needs authentication
-- **iOS Shortcut:** share a URL from your iPhone to Immich ([setup guide](docs/ios-shortcuts.md))
-- **Privacy:** never lists server media; the UI shows only the current session's uploads
-- **Mobile and dark mode:** responsive UI, persistent theme
+- Invite links: one-time or multi-use, optional expiry, optional password, optional album, QR code
+- Manage links: search, sort, enable/disable, edit name and expiry, bulk enable/disable/delete, per-invite upload log
+- Immich Shared Links: use a link created natively in Immich at `/invite/<key>`
+- Duplicate prevention: local SHA-1 cache plus optional Immich bulk check
+- Progress queue: WebSocket updates, retry for failed items
+- Chunked uploads (optional): for proxies with request size limits
+- URL downloads: fetch media from social platforms and upload it to Immich (web UI or API)
+- Platform cookies: per-platform login cookies for content that needs authentication
+- iOS Shortcut: share a URL from your iPhone to Immich ([setup guide](docs/ios-shortcuts.md))
+- Privacy: never lists server media; the UI shows only the current session's uploads
+- Mobile and dark mode: responsive UI, persistent theme
 
 Release history is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -30,9 +30,9 @@ Release history is in [CHANGELOG.md](CHANGELOG.md).
 - [Admin login and invites](#admin-login-and-invites)
 - [Immich Shared Links](#immich-shared-links)
 - [How it works](#how-it-works)
-- [Chunked Uploads](#chunked-uploads)
-- [URL Downloads](#url-downloads)
-- [Platform Cookies](#platform-cookies)
+- [Chunked uploads](#chunked-uploads)
+- [URL downloads](#url-downloads)
+- [Platform cookies](#platform-cookies)
 - [iOS Shortcut](#ios-shortcut)
 - [Security notes](#security-notes)
 - [Usage flow](#usage-flow)
@@ -161,7 +161,7 @@ All variables are read once at startup. Restart the container after changing any
 
 ## Admin login and invites
 
-Log in at `/login` with your own Immich email and password. The app validates them against Immich `/auth/login` and keeps the Immich access token in your session. Nothing is stored server-side.
+Log in at `/login` with your own Immich email and password. The app validates them against Immich `/auth/login` and keeps the Immich access token in your session. Nothing is stored on the server.
 
 If your Immich server has password login disabled in favor of OIDC, leave the email blank and paste an Immich API key into the password field. The key is validated against `GET /users/me` and used as `x-api-key` for the session. It needs the `user.read` scope.
 
@@ -169,6 +169,8 @@ Invites are created, listed, and edited by the logged-in owner only.
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
+| `/api/invites` | POST | Create an invite (login) |
+| `/api/invites` | GET | List your invites (login) |
 | `/api/invite/{token}` | GET | Public info for an invite |
 | `/api/invite/{token}` | PATCH | Edit an invite |
 | `/api/invites/bulk` | POST | Bulk enable/disable |
@@ -198,18 +200,18 @@ Pairs with [immich-public-proxy](https://github.com/alangrainger/immich-public-p
 
 ## How it works
 
-1. **Queue:** files selected in the browser are queued; each gets a client-side ID.
-2. **Sending to server:** the browser sends the file with XHR (`POST /api/upload`, multipart: `file`, `item_id`, `session_id`, and optional `last_modified`, `invite_token`, `fingerprint`). The UI shows "Sending to server N%".
-3. **Checking:** the server computes SHA-1 and checks `state.db`. If seen, the item is marked duplicate. It then optionally asks Immich `/assets/bulk-upload-check`.
-4. **Uploading:** multipart POST to `${IMMICH_BASE_URL}/assets`. Fields: `assetData`, `filename`, `fileCreatedAt`, `fileModifiedAt` (ISO-8601 with UTC offset), `isFavorite=false`, plus header `x-immich-checksum`. `deviceAssetId` and `deviceId` are no longer sent (Immich v3); they are kept only in the local dedupe cache.
-5. **Album:** if an album is configured on the invite or via `IMMICH_ALBUM_NAME`, the asset is added to it (the album is created if missing).
-6. **Progress:** the backend pushes per-item progress over WebSocket `/ws` to the same session.
+1. Queue: files selected in the browser are queued; each gets a client-side ID.
+2. Sending to server: the browser sends the file with XHR (`POST /api/upload`, multipart: `file`, `item_id`, `session_id`, and optional `last_modified`, `invite_token`, `fingerprint`). The UI shows "Sending to server N%".
+3. Checking: the server computes SHA-1 and checks `state.db`. If seen, the item is marked duplicate. It then optionally asks Immich `/assets/bulk-upload-check`.
+4. Uploading: multipart POST to `${IMMICH_BASE_URL}/assets`. Fields: `assetData`, `filename`, `fileCreatedAt`, `fileModifiedAt` (ISO-8601 with UTC offset), `isFavorite=false`, plus header `x-immich-checksum`. `deviceAssetId` and `deviceId` are not sent because Immich v3 rejects them; they exist only in the local dedupe cache.
+5. Album: if an album is configured on the invite or via `IMMICH_ALBUM_NAME`, the asset is added to it (the album is created if missing).
+6. Progress: the backend pushes per-item progress over WebSocket `/ws` to the same session.
 
-The test connection button uses Immich `/server/ping` and `/server/version`.
+The test connection button tries Immich `/server/ping`, `/server/version`, then `/users/me`, and reports success on the first that answers.
 
 ---
 
-## Chunked Uploads
+## Chunked uploads
 
 - Enable with `CHUNKED_UPLOADS_ENABLED=true`.
 - `CHUNK_SIZE_MB` sets the chunk size (default `95`, fractions allowed). The client uses chunked mode only for files larger than this.
@@ -219,16 +221,17 @@ The test connection button uses Immich `/server/ping` and `/server/version`.
 
 ---
 
-## URL Downloads
+## URL downloads
 
 Upload media from a URL through the web UI or the API.
 
 **Routing:**
 
-- yt-dlp handles YouTube, TikTok, and Facebook.
-- Reddit posts go through Reddit's embed page first, with gallery-dl and yt-dlp as fallbacks.
-- gallery-dl handles everything else.
-- Direct image URLs are fetched separately, capped at 100 MB.
+- Direct image URLs are fetched as-is, capped at 100 MB.
+- Reddit posts go through Reddit's embed page first (videos up to 500 MB, images up to 100 MB), then gallery-dl, then yt-dlp.
+- YouTube, TikTok, and Facebook use yt-dlp.
+- The other known platforms use gallery-dl, then yt-dlp. Instagram skips the yt-dlp step unless `INSTAGRAM_YTDLP_FALLBACK=true`.
+- Unrecognized URLs use yt-dlp, then gallery-dl.
 - `GET /api/supported-platforms` is advisory only. Any URL is attempted.
 
 **Known platform keys:** tiktok, instagram, reddit, youtube, twitter, facebook, flickr, tumblr, imgur, artstation, deviantart, pixiv, danbooru, bluesky, pinterest.
@@ -249,11 +252,11 @@ All upload endpoints accept an optional `invite_token`. It is required when `API
 
 ### Reddit API credentials
 
-Reddit downloads do not need credentials. Since 1.10.2 the app reads the post from Reddit's embed page and downloads the media straight from Reddit's CDN, which covers videos, single images and galleries. gallery-dl and yt-dlp remain as fallbacks.
+Reddit downloads do not need credentials. The app reads the post from Reddit's embed page and downloads the media straight from Reddit's CDN, which covers videos, single images and galleries. gallery-dl and yt-dlp remain as fallbacks.
 
 Reddit blocks its public JSON endpoints for non-browser clients, and that is what gallery-dl and yt-dlp use. Those fallbacks only help for content the embed page does not expose. Platform cookies do not help.
 
-If you have a Reddit app approved under Reddit's Responsible Builder Policy, you can still give gallery-dl its credentials:
+If you have a Reddit app approved under Reddit's Responsible Builder Policy, you can give gallery-dl its credentials:
 
 1. Log in to Reddit and open https://www.reddit.com/prefs/apps.
 2. Click "create another app", choose "installed app", set the redirect uri to http://localhost:6414/, and create it.
@@ -261,11 +264,11 @@ If you have a Reddit app approved under Reddit's Responsible Builder Policy, you
 4. On a desktop with gallery-dl installed, run `gallery-dl -o extractor.reddit.client-id=<client id> oauth:reddit`, approve in the browser, and copy the refresh token it prints.
 5. Open the admin menu, scroll to Reddit API credentials, paste the three values and click Save. They apply to the next Reddit download, no restart needed. The `GALLERY_DL_REDDIT_*` environment variables do the same job at startup, and values saved in the menu win over them.
 
-The user agent must follow Reddit's API rules, for example `Python:immich-drop:v1.0 (by /u/yourname)`. The refresh token is a credential. It reaches gallery-dl through a 0600 config file in the job's temporary directory that is deleted as soon as gallery-dl exits, so it never appears on the command line or in the log. With a refresh token Reddit rate limits the app to 600 requests per 10 minutes. yt-dlp has no OAuth mode, so the yt-dlp fallback for Reddit keeps using the public endpoints.
+The user agent must follow Reddit's API rules, for example `Python:immich-drop:v1.0 (by /u/yourname)`. The refresh token is a credential. It reaches gallery-dl through a 0600 config file in the job's temporary directory, deleted as soon as gallery-dl exits. It never appears on the command line or in the log. With a refresh token Reddit rate limits the app to 600 requests per 10 minutes. yt-dlp has no OAuth mode, so the yt-dlp fallback for Reddit keeps using the public endpoints.
 
 ---
 
-## Platform Cookies
+## Platform cookies
 
 Some platforms need a logged-in session for certain content (Instagram Reels, private TikTok videos). Accepted platforms: instagram, tiktok, twitter, reddit, youtube, facebook, flickr, tumblr, imgur, pixiv, deviantart, pinterest, bluesky, danbooru.
 
@@ -315,7 +318,7 @@ Share a link from any app on your iPhone and upload it to Immich. The shortcut s
 - Set `SESSION_SECRET`. Run behind HTTPS with a reverse proxy.
 - The app has no CORS allowlist setting of its own. Restrict origins at the proxy and set `TRUSTED_PROXY` so client IPs are recorded correctly.
 - Upload and URL-download API routes are open by default. Set `API_UPLOAD_REQUIRE_AUTH=true` to require a login session or invite token. `SOCIAL_MEDIA_UPLOADS_ENABLED=false` only hides the UI.
-- Existing hardening: SSRF validation on submitted URLs, path traversal guards for chunk ids and cookie files, no stack traces sent to clients, invite validation before any bytes hit disk.
+- Hardening: SSRF validation on submitted URLs, path traversal guards for chunk ids and cookie files, no stack traces sent to clients, invite validation before any bytes hit disk.
 - `TEST_CONNECTION_SHOW_HOSTNAME=false` hides the Immich hostname from users; `TEST_CONNECTION_ENABLED=false` removes the test connection button entirely.
 
 ---
@@ -330,16 +333,16 @@ Share a link from any app on your iPhone and upload it to Immich. The shortcut s
 
 ## Architecture
 
-- **Frontend:** static HTML/JS with no build step. Drag and drop or "Choose files", queue UI with progress and status chips.
-- **Backend:** FastAPI + Uvicorn.
+- Frontend: static HTML/JS with no build step. Drag and drop or "Choose files", queue UI with progress and status chips.
+- Backend: FastAPI + Uvicorn.
   - Proxies uploads to Immich `/assets`.
   - Computes SHA-1 and checks a local SQLite cache (`state.db`).
   - Optional Immich dedupe via `/assets/bulk-upload-check`.
-  - URL downloads use yt-dlp or gallery-dl (see [URL Downloads](#url-downloads)).
+  - URL downloads use yt-dlp or gallery-dl (see [URL downloads](#url-downloads)).
   - WebSocket `/ws` pushes per-item progress to the current browser session only.
-- **Persistence:** SQLite (`state.db`) holds the dedupe cache, invites, and platform cookies across restarts.
+- Persistence: SQLite (`state.db`) holds the dedupe cache, invites, and platform cookies across restarts.
 
-Other routes: `/`, `/login`, `/menu` (redirects to `/login` without a session), `/invite/{token}`, `/logout`, `GET /api/config` (public page flag, chunk settings, version, social media flag, test connection flag), `POST /api/ping`, `POST /api/logout`, `GET/POST /api/albums` (login), `POST /api/album/reset`.
+Other routes: `/`, `/login`, `/menu` (redirects to `/login` without a session), `/invite/{token}`, `/logout`, `GET /api/config` (public page flag, chunk settings, version, social media flag, test connection flag), `POST /api/ping`, `POST /api/login`, `POST /api/logout`, `GET/POST /api/albums` (login), `POST /api/album/reset`.
 
 ---
 
@@ -381,6 +384,7 @@ immich-drop/
 |- docker-compose.yml.example
 |- .env.example
 |- CHANGELOG.md
+|- LICENSE
 |- README.md
 |- screenshot.png
 ```
@@ -401,7 +405,7 @@ cp .env.example .env
 python main.py    # uvicorn with reload on HOST:PORT
 ```
 
-Example dev `.env` (values match the defaults except where noted):
+Example dev `.env`:
 
 ```ini
 HOST=0.0.0.0

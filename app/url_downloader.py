@@ -52,6 +52,7 @@ SUPPORTED_PATTERNS = {
     'instagram': [
         r'(?:https?://)?(?:www\.)?instagram\.com/(?:p|reel|reels)/[\w-]+',
         r'(?:https?://)?(?:www\.)?instagram\.com/stories/[\w.-]+/\d+',
+        r'(?:https?://)?(?:www\.)?instagram\.com/share/(?:(?:p|reel)/)?[\w-]+',
     ],
     'reddit': [
         r'(?:https?://)?(?:www\.|old\.)?reddit\.com/r/[\w]+/comments/[\w]+',
@@ -834,7 +835,9 @@ def parse_reddit_embed(html_text: str) -> list[dict]:
             pu = urlparse(u)
             host = (pu.hostname or "").lower()
             if host == "preview.redd.it":
-                fm = re.search(r"-v0-([A-Za-z0-9_-]+)\.(jpe?g|png|gif|webp)$", pu.path, re.I)
+                # Titled posts use "<slug>-v0-<id>.<ext>", untitled ones a bare "<id>.<ext>"
+                fm = (re.search(r"-v0-([A-Za-z0-9_-]+)\.(jpe?g|png|gif|webp)$", pu.path, re.I)
+                      or re.fullmatch(r"/([A-Za-z0-9]+)\.(jpe?g|png|gif|webp)", pu.path, re.I))
                 if not fm:
                     continue
                 u = f"https://i.redd.it/{fm.group(1)}.{fm.group(2).lower()}"

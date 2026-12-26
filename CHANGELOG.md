@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 - Mobile polish (`<= 700px`): `16px` form inputs to prevent iOS Safari focus zoom, `44px` button touch targets, labeled action buttons on stacked admin cards, full-width date inputs and form actions (including Reddit buttons), wrapped cookie previews, stacked QR modals, responsive Uploads modal table, and removal of Android `capture="environment"` so Android users can choose from their gallery.
 - Tightened all UI text to concise, sentence-case, impersonal copy with plain error messages and accurate pluralization.
 - Raised `--text-tertiary` and `--text-secondary` contrast to meet WCAG 2.1 AA (`>= 5.0:1`) in both light and dark themes, added `:focus-visible` rings across interactive controls, and added `role="dialog"`, `Escape` handling, and focus restoration to modals.
+- README audited against the code: URL download routing order, invite create/list endpoints, `POST /api/login`, and the test connection probe order were wrong or missing.
 - Base image moved from `python:3.14-alpine` to `python:3.15-alpine` (supersedes Dependabot #118).
 
 ### Fixed
@@ -31,13 +32,15 @@ All notable changes to this project will be documented in this file.
 - Failed URL batch rows now show their `error` message.
 - Manage links info button icon rendered as a solid circle (invalid fill winding) and Save button used a bookmark icon; replaced with an outlined info icon and a check icon that highlights on unsaved edits.
 - Bulk action buttons in Manage links stay disabled until at least one row is checked and show the selected count.
+- Reddit gallery posts with untitled images failed with `Your IP address is unable to access the Reddit API`. The embed parser only accepted `<slug>-v0-<id>.<ext>` preview paths and skipped bare `<id>.<ext>` ones, so the download fell through to gallery-dl and yt-dlp, which Reddit blocks.
+- Instagram `/share/` links were not recognized as Instagram, so they ran without the saved Instagram cookies and went through both yt-dlp and gallery-dl. They now route like `/p/` and `/reel/` links.
 
 ### Security
 - pillow 12.3.0 -> 13.0.0 closes 43 open Dependabot alerts including 5 criticals (GHSA-5x8w-8jj5-q52h, GHSA-v9pv-5gc8-w2m6, GHSA-332p-7hrc-92wf, GHSA-w889-685w-c8fh, GHSA-8g5g-8vmr-9782; supersedes Dependabot #109). Alert #70 (GHSA-rr9w-vmjp-9cg9, medium, `ImageMath`) has no upstream fix yet and `ImageMath` is unused.
 - certifi 2026.7.22 -> 2026.11.20 closes critical alert GHSA-6q48-6c7w-9gw2 (supersedes Dependabot #112).
 
 ### Dependencies
-- Dependency roll-up (supersedes Dependabot #109, #111, #112, #118, #126): anyio 4.15.1 -> 4.16.0, certifi 2026.7.22 -> 2026.11.20, charset-normalizer 3.5.2 -> 3.5.3, click 8.5.0 -> 8.5.1, fastapi 0.143.0 -> 0.168.3, httpx 0.28.1 -> 0.29.0, idna 3.20 -> 3.22, pillow 12.3.0 -> 13.0.0, pydantic 2.14.1 -> 2.14.4, pydantic_core 2.50.1 -> 2.50.5, python-multipart 0.0.32 -> 0.0.36, PyYAML 6.0.3 -> 6.0.5, qrcode 8.2 -> 8.3.1, starlette 1.7.0 -> 1.10.0, typing-inspection 0.4.4 -> 0.4.5, urllib3 2.8.0 -> 2.8.1, uvicorn 0.54.0 -> 0.58.0, websockets 17.2 -> 17.4, yt-dlp 2026.8.19 -> 2026.12.12, gallery-dl 1.32.16 -> 1.32.23.
+- Dependency roll-up (supersedes Dependabot #109, #111, #112, #118, #126): anyio 4.15.1 -> 4.16.0, certifi 2026.7.22 -> 2026.11.20, charset-normalizer 3.5.2 -> 3.5.3, click 8.5.0 -> 8.5.1, fastapi 0.143.0 -> 0.168.5, httpx 0.28.1 -> 0.29.0, idna 3.20 -> 3.22, pillow 12.3.0 -> 13.0.0, pydantic 2.14.1 -> 2.14.4, pydantic_core 2.50.1 -> 2.50.5, python-multipart 0.0.32 -> 0.0.36, PyYAML 6.0.3 -> 6.0.5, qrcode 8.2 -> 8.3.1, starlette 1.7.0 -> 1.11.2, typing-inspection 0.4.4 -> 0.4.5, urllib3 2.8.0 -> 2.8.1, uvicorn 0.54.0 -> 0.58.0, websockets 17.2 -> 17.4, yt-dlp 2026.8.19 -> 2026.12.12, gallery-dl 1.32.16 -> 1.32.23.
 
 ## [1.10.2] - 2026-10-15
 
